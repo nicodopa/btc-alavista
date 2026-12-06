@@ -31,7 +31,7 @@ Si prefieres que nada salga de tu navegador, usa **Revisar sin conexión, solo p
 - **Billeteras multifirma.** Todavía no deriva sus direcciones; se pueden pegar sueltas.
 - **Billeteras muy grandes.** El recorrido se detiene tras 20 direcciones seguidas sin uso y revisa hasta 120 por rama.
 
-Tener la clave pública a la vista no significa que te vayan a robar mañana. Significa que ese bitcoin sería el primero al alcance de un computador cuántico capaz de romper claves.
+Hoy no existe un computador cuántico capaz de romper claves. Tener la clave pública a la vista no significa que te vayan a robar mañana: significa que ese bitcoin sería el primero a su alcance si llega a existir.
 
 ## Privacidad
 
