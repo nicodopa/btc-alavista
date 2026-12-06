@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Regla de seguridad: el navegador solo deja a esta página hablar con los servidores de esta lista.
      No puede cargar nada externo ni enviar datos a otro lado. Los códigos sha256 fijan el estilo y el programa exactos. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zb+ykace4YRTu8cqAGw1m00JDEvGBX3wG1PmI2o9Ygw='; style-src 'sha256-hTdttAsw5JFq9lqOO8d5rJFPXNT6H+zd2pgxuv14c0Y='; font-src data:; img-src data:; connect-src https://mempool.space https://blockstream.info; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-neSgUvqCg60mcTNm68Jbfi3i0KEtTcvftrZomF2gPhs='; style-src 'sha256-94EiE/CLLdImV9H7KaQkLoJP+AuH09rWtVnPQHqVMY0='; font-src data:; img-src data:; connect-src https://mempool.space https://blockstream.info; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Revisa en tu navegador si tu bitcoin tiene la clave pública a la vista. Sin servidor, sin registro y sin pedir tu semilla.">
 <title>BTC a la vista: revisa si tu bitcoin tiene la clave pública expuesta</title>
@@ -56,6 +56,7 @@ select, input[type="text"] { font-family: "Manrope", sans-serif; min-height: 48p
 textarea::placeholder, input::placeholder { color: #6c7078; }
 :focus-visible { outline: 2px solid var(--dose); outline-offset: 2px; }
 .nota { font-size: 15px; color: var(--ink-muted); margin-top: 10px; }
+.notas { margin: 12px 0 0; padding-left: 20px; font-size: 15px; color: var(--ink-muted); display: grid; gap: 6px; }
 
 .alerta { margin-top: 14px; padding: 14px 16px; border-radius: 14px; font-size: 16px;
   background: rgba(255, 90, 61, 0.1); border: 1px solid rgba(255, 90, 61, 0.5); color: #ffd9d1; }
@@ -137,13 +138,17 @@ button:disabled { opacity: 0.45; cursor: default; filter: none; }
 
 <main class="hoja">
   <p class="marca"><svg aria-hidden="true"><use href="#i-cerrado"/></svg>BTC a la vista</p>
-  <h1>¿Tu bitcoin tiene la <em>clave a la vista</em>?</h1>
-  <p class="bajada">Un computador cuántico capaz de romper claves partiría de una <strong>clave pública</strong>. Si la tuya nunca se ha publicado en la cadena, no tiene por dónde empezar. Aquí revisas en cuál de los dos casos está cada dirección.</p>
+  <h1>¿Tu bitcoin tiene la <em>clave pública a la vista</em>?</h1>
+  <p class="bajada">Cada dirección de Bitcoin tiene detrás dos claves. La <strong>privada</strong> permite mover el bitcoin y nunca se publica. La <strong>pública</strong> es otra: sirve para comprobar tus envíos y por sí sola no permite mover nada. Pero con una clave pública, un computador cuántico lo bastante potente podría calcular la privada. Aquí revisas si la clave pública de cada dirección ya quedó escrita en la cadena de bloques, el registro público de Bitcoin.</p>
 
   <section class="tarjeta" aria-label="Revisión">
-    <label class="titulo" for="entrada">Pega tus direcciones o la clave pública de tu billetera</label>
+    <label class="titulo" for="entrada">Pega las direcciones donde está tu bitcoin</label>
     <textarea id="entrada" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="bc1q…  una por línea&#10;o una clave pública extendida: zpub… ypub… xpub…"></textarea>
-    <p class="nota">Nunca tu frase semilla ni una clave privada. Esta página no las necesita y las borra si las detecta.</p>
+    <ul class="notas">
+      <li>Una billetera usa muchas direcciones: la que hoy te muestra para recibir puede no ser la que guarda tu saldo. Para revisarlas todas de una vez, pega su clave pública extendida (xpub, ypub o zpub, en los ajustes de la billetera). Pegarla aquí no la publica en la cadena: solo sirve para calcular tus direcciones.</li>
+      <li>Si tu bitcoin está en un exchange, las direcciones son del exchange y esta revisión no dice nada sobre ese saldo.</li>
+      <li>Nunca pegues tu frase semilla (las 12 o 24 palabras) ni una clave privada. Esta página no las necesita y las borra si las detecta.</li>
+    </ul>
     <div id="alerta" class="alerta" role="alert" hidden></div>
 
     <div class="ajustes" id="cajaTipo" hidden>
@@ -162,10 +167,10 @@ button:disabled { opacity: 0.45; cursor: default; filter: none; }
     <div class="acciones">
       <button class="primario" id="revisar" type="button">Revisar</button>
       <button class="secundario" id="cancelar" type="button" hidden>Detener</button>
-      <button class="enlace" id="soloTipo" type="button">Revisar solo el tipo, sin consultar</button>
+      <button class="enlace" id="soloTipo" type="button">Revisar sin conexión, solo por el tipo de dirección</button>
       <span class="progreso" id="progreso" role="status"></span>
     </div>
-    <p class="nota">Al revisar, pregunto a mempool.space si ya se gastó desde cada dirección, y a blockstream.info si el primero no responde. El que responda verá tu IP y las direcciones consultadas.</p>
+    <p class="nota">Al revisar, pregunto a mempool.space si ya se envió desde cada dirección, y a blockstream.info si el primero no responde. El que responda verá tu IP y las direcciones consultadas.</p>
   </section>
 
   <section class="resultados" id="resultados" aria-live="polite" hidden></section>
@@ -173,18 +178,19 @@ button:disabled { opacity: 0.45; cursor: default; filter: none; }
   <section class="bloque">
     <h2>Cómo leer el resultado</h2>
     <ul class="puntos">
-      <li><b>Clave oculta</b>En la cadena solo está la huella de tu clave pública, no la clave. Pasa con las direcciones que empiezan con <code>1</code>, <code>3</code> o <code>bc1q</code> mientras nunca hayas gastado desde ellas.</li>
-      <li><b>Clave a la vista</b>La clave pública ya está publicada y la dirección todavía guarda saldo. Pasa cuando gastas desde una dirección y sigues recibiendo en ella, y siempre con las direcciones <code>bc1p</code> y con el bitcoin minado en 2009 y 2010.</li>
-      <li><b>Lo que esta página no puede ver</b>Si la misma clave se usó en otra dirección o firmaste un mensaje público con ella, también quedó publicada. Eso no aparece aquí.</li>
+      <li><b>Clave pública oculta</b>En la cadena de bloques solo está la huella de tu clave pública, que no sirve para calcularla. Pasa con las direcciones que empiezan con <code>1</code>, <code>3</code> o <code>bc1q</code> mientras nunca hayas enviado desde ellas.</li>
+      <li><b>Clave pública a la vista</b>La clave pública ya está escrita en la cadena de bloques y la dirección todavía guarda saldo. Pasa cuando envías desde una dirección y sigues recibiendo en ella, y siempre con las direcciones que empiezan con <code>bc1p</code> y con el bitcoin creado en 2009 y 2010.</li>
+      <li><b>Lo que esta página no puede ver</b>Hay dos casos que no detecta: una billetera que usó la misma clave para más de una dirección, o haber usado la función "firmar mensaje" y publicado el resultado. En ambos la clave pública también quedó a la vista.</li>
     </ul>
   </section>
 
   <section class="bloque">
     <h2>Antes de mover nada</h2>
     <ul class="puntos">
-      <li><b>No es una alarma</b>Tener la clave a la vista no significa que te vayan a robar mañana. Significa que ese bitcoin sería el primero al alcance de un computador cuántico capaz de romper claves.</li>
+      <li><b>No es una alarma</b>Tener la clave pública a la vista no significa que te vayan a robar mañana. Significa que ese bitcoin sería el primero al alcance de un computador cuántico capaz de romper claves.</li>
+      <li><b>No hacer nada también es válido</b>Este resultado no te pide actuar hoy. Sirve para saber cómo está tu bitcoin y decidir con calma.</li>
       <li><b>Nadie necesita tu semilla para protegerte</b>Ningún servicio, soporte ni herramienta de migración la necesita. Quien te la pida quiere robarte.</li>
-      <li><b>El apuro es el riesgo más real</b>Se pierde más bitcoin por mover fondos con prisa que por cualquier ataque. Si decides mover, prueba primero con un monto chico.</li>
+      <li><b>El apuro es el riesgo más real</b>Se pierde más bitcoin por mover fondos con prisa que por cualquier ataque. Si decides mover, que sea a una dirección nueva de tu propia billetera, nunca a una que te pase otra persona, y prueba primero con un monto chico.</li>
     </ul>
   </section>
 
@@ -660,38 +666,39 @@ if (typeof module !== "undefined") module.exports = Nucleo;
   };
   const SECRETO = {
     semilla: ["Eso parece una frase semilla. La borré.", "Con esa frase cualquiera puede llevarse tus fondos. No la escribas en ninguna página, tampoco en esta. Aquí solo van direcciones o claves públicas."],
-    privada: ["Eso parece una clave privada. La borré.", "Con ella cualquiera puede gastar tus fondos. No la pegues en ninguna página. Aquí solo van direcciones o claves públicas."],
+    privada: ["Eso parece una clave privada. La borré.", "Con ella cualquiera puede mover tu bitcoin. No la pegues en ninguna página. Aquí solo van direcciones o claves públicas."],
     hex64: ["Eso no es una dirección. Lo borré por precaución.", "Son 64 caracteres hexadecimales: puede ser el identificador de una transacción, pero también una clave privada."],
   };
+  const CALMA = `No es urgente: lee antes "Antes de mover nada", más abajo.`;
   function explicar(f) {
     const saldo = f.est ? btc(f.est.saldo) : null;
     const v = f.veredicto;
     if (v.nivel === "vista" && v.causa === "tipo") {
       const porque = f.tipo === "p2pk"
-        ? "Esto es una clave pública completa, como las que usaba el bitcoin minado en 2009 y 2010."
-        : "Las direcciones Taproot guardan la clave pública en la propia cadena desde que reciben.";
+        ? "Esto es una clave pública completa, como las que usaba el bitcoin creado en 2009 y 2010."
+        : "Las direcciones que empiezan con bc1p (Taproot) dejan la clave pública escrita en la cadena de bloques desde que reciben.";
       return {
-        ico: "abierto", titulo: "Clave a la vista",
-        detalle: `${porque} ${saldo ? `Tiene ${saldo}.` : "Todo saldo que tenga queda en el grupo expuesto."}`,
-        hacer: "Para dejar la clave oculta, esos fondos tendrían que pasar a una dirección bc1q desde la que nunca se haya gastado.",
+        ico: "abierto", titulo: "Clave pública a la vista",
+        detalle: `${porque} ${saldo ? `Tiene ${saldo}.` : "Todo saldo que tenga está con la clave pública a la vista."}`,
+        hacer: `Si algún día quisieras dejar la clave pública oculta, ese bitcoin tendría que enviarse a una dirección tuya que empiece con bc1q y desde la que nunca hayas enviado. ${CALMA}`,
       };
     }
     if (v.nivel === "vista") return {
-      ico: "abierto", titulo: "Clave a la vista",
-      detalle: `Ya se gastó desde esta dirección, y al gastar la clave pública queda publicada. Todavía guarda ${saldo}.`,
-      hacer: "Ese saldo quedaría con la clave oculta en una dirección nueva. Y conviene no volver a recibir en esta.",
+      ico: "abierto", titulo: "Clave pública a la vista",
+      detalle: `Ya se envió desde esta dirección, y al enviar la clave pública queda publicada. Todavía guarda ${saldo}.`,
+      hacer: `Si algún día quisieras dejar la clave pública oculta, ese saldo tendría que enviarse a una dirección nueva tuya. Conviene no volver a recibir en esta. ${CALMA}`,
     };
     if (v.nivel === "oculta") return {
-      ico: "cerrado", titulo: "Clave oculta",
-      detalle: `Nunca se ha gastado desde esta dirección. En la cadena solo está la huella de la clave. Guarda ${saldo}.`,
-      hacer: "No hace falta moverla. El día que gastes desde ella, que no quede saldo: las billeteras actuales mandan el vuelto a una dirección nueva por sí solas.",
+      ico: "cerrado", titulo: "Clave pública oculta",
+      detalle: `Nunca se ha enviado desde esta dirección. En la cadena de bloques solo está la huella de la clave pública, no la clave. Guarda ${saldo}.`,
+      hacer: "No hace falta moverla. Cuando envíes desde ella, lo normal es que tu billetera use todo el saldo de la dirección y mande lo que sobra a una dirección nueva tuya, sin que hagas nada.",
     };
     if (v.nivel === "depende") return {
-      ico: "duda", titulo: "Depende de si ya gastaste desde ella",
-      detalle: "Este tipo de dirección publica solo la huella de la clave. La clave queda a la vista recién cuando gastas. Si recibiste y nunca gastaste desde ella, sigue oculta.",
+      ico: "duda", titulo: "Depende de si ya enviaste desde ella",
+      detalle: "Este tipo de dirección publica solo la huella de la clave pública. La clave queda a la vista recién cuando envías desde ella. Si recibiste y nunca enviaste desde ella, sigue oculta.",
       hacer: 'Pulsa "Revisar" para consultarlo.',
     };
-    if (v.nivel === "nueva") return { ico: "cerrado", titulo: "Sin uso", detalle: "No tiene movimientos. Su clave sigue oculta." };
+    if (v.nivel === "nueva") return { ico: "cerrado", titulo: "Sin uso", detalle: "No tiene movimientos. Su clave pública sigue oculta." };
     return {
       ico: "vacio", titulo: "Vacía",
       detalle: v.publicada ? "Ya no guarda saldo, así que no hay nada en riesgo. Su clave pública sí quedó publicada." : "Ya no guarda saldo, así que no hay nada en riesgo.",
@@ -816,11 +823,11 @@ if (typeof module !== "undefined") module.exports = Nucleo;
             if (est.recibidoN === 0) { vacias++; sinUso++; }
             else {
               vacias = 0;
-              filas.push({ entrada: dir, tipo, est, veredicto: Nucleo.veredicto(tipo, est), ruta: `${rama ? "vuelto" : "recepción"} n.º ${i + 1}` });
+              filas.push({ entrada: dir, tipo, est, veredicto: Nucleo.veredicto(tipo, est), ruta: rama ? `la n.º ${i + 1} donde tu billetera guardó lo que sobró de un envío` : `la n.º ${i + 1} que tu billetera usó para recibir` });
             }
             await espera(PAUSA, senal);
           }
-          if (i >= TOPE && vacias < HUECO) notas.push(`Revisé las primeras ${TOPE} direcciones de ${rama ? "vuelto" : "recepción"} y la billetera sigue. Puede haber más saldo del que aparece aquí.`);
+          if (i >= TOPE && vacias < HUECO) notas.push(`Revisé las primeras ${TOPE} direcciones ${rama ? "donde tu billetera guarda lo que sobra de un envío" : "que tu billetera usa para recibir"} y todavía quedan más. Puede haber más saldo del que aparece aquí.`);
         }
       }
     } catch (e) {
@@ -830,7 +837,7 @@ if (typeof module !== "undefined") module.exports = Nucleo;
     if (detenido) notas.push("Detuviste la revisión antes de terminar. Lo que ves abajo está incompleto.");
     if (sinRespuesta && !respondidas) notas.push("Ninguno de los dos exploradores respondió, así que revisé solo el tipo de dirección. Prueba de nuevo en unos minutos.");
     else if (enLinea && turno > 0 && respondidas) notas.push(`${SERVIDORES[0][0]} no respondió, así que consulté a ${SERVIDORES[turno][0]}.`);
-    if (sinUso) notas.push(`Además revisé ${plural(sinUso, "dirección sin uso", "direcciones sin uso")} de la billetera. No se listan.`);
+    if (sinUso) notas.push(`Tu billetera tiene preparadas direcciones que aún no usa. Revisé ${sinUso.toLocaleString("es")}: no han recibido nada, por eso no aparecen.`);
     ocupado(false);
     pintar(filas, notas, enLinea);
   }
@@ -849,24 +856,25 @@ if (typeof module !== "undefined") module.exports = Nucleo;
       const sVista = suma(vista), sOculta = suma(oculta), total = sVista + sOculta;
       let titulo, texto;
       if (vista.length) {
-        titulo = vista.length === 1 ? "Una dirección tiene la clave a la vista" : `${vista.length} direcciones tienen la clave a la vista`;
+        titulo = vista.length === 1 ? "Una dirección tiene la clave pública a la vista" : `${vista.length} direcciones tienen la clave pública a la vista`;
         const pct = Math.round((sVista / total) * 100);
         texto = !conSaldo || total <= 0 ? "Abajo está el detalle de cada una."
           : sOculta > 0 && pct >= 100 ? "Es más del 99% del saldo revisado."
           : sOculta > 0 && pct < 1 ? "Es menos del 1% del saldo revisado."
           : `Es el ${pct}% del saldo revisado.`;
+        texto += ` No es una alarma ni una tarea urgente: más abajo, en "Antes de mover nada", está qué significa.`;
       } else if (depende.length) {
         titulo = "Falta el historial para saberlo";
-        texto = "El tipo de dirección es el correcto para mantener la clave oculta. Si ya gastaste desde ellas, solo el historial lo dice.";
+        texto = "El tipo de dirección sirve para mantener la clave pública oculta. Si ya enviaste desde ellas, solo el historial lo dice.";
       } else if (oculta.length) {
-        titulo = "Todo el saldo revisado tiene la clave oculta";
-        texto = "Desde ninguna de las direcciones con saldo se ha gastado todavía.";
+        titulo = "Todo el saldo revisado tiene la clave pública oculta";
+        texto = "Desde ninguna de las direcciones con saldo se ha enviado todavía. Esto habla solo de este riesgo, no de la seguridad de tu billetera en general.";
       } else {
         titulo = "No hay saldo en lo que revisé";
         texto = "Ninguna de estas direcciones guarda fondos ahora.";
       }
       const resumen = el("div", { class: "resumen" }, el("h2", {}, titulo), el("p", {}, texto));
-      const partes = [["vista", "Clave a la vista", vista, sVista], ["oculta", "Clave oculta", oculta, sOculta], ["depende", "Por confirmar", depende, 0]].filter((p) => p[2].length);
+      const partes = [["vista", "Clave pública a la vista", vista, sVista], ["oculta", "Clave pública oculta", oculta, sOculta], ["depende", "Por confirmar", depende, 0]].filter((p) => p[2].length);
       if (partes.length) {
         const barra = el("div", { class: "barra" });
         const cifras = el("dl", { class: "cifras" });

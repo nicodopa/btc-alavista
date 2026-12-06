@@ -22,13 +22,17 @@
 
 <main class="hoja">
   <p class="marca"><svg aria-hidden="true"><use href="#i-cerrado"/></svg>BTC a la vista</p>
-  <h1>¿Tu bitcoin tiene la <em>clave a la vista</em>?</h1>
-  <p class="bajada">Un computador cuántico capaz de romper claves partiría de una <strong>clave pública</strong>. Si la tuya nunca se ha publicado en la cadena, no tiene por dónde empezar. Aquí revisas en cuál de los dos casos está cada dirección.</p>
+  <h1>¿Tu bitcoin tiene la <em>clave pública a la vista</em>?</h1>
+  <p class="bajada">Cada dirección de Bitcoin tiene detrás dos claves. La <strong>privada</strong> permite mover el bitcoin y nunca se publica. La <strong>pública</strong> es otra: sirve para comprobar tus envíos y por sí sola no permite mover nada. Pero con una clave pública, un computador cuántico lo bastante potente podría calcular la privada. Aquí revisas si la clave pública de cada dirección ya quedó escrita en la cadena de bloques, el registro público de Bitcoin.</p>
 
   <section class="tarjeta" aria-label="Revisión">
-    <label class="titulo" for="entrada">Pega tus direcciones o la clave pública de tu billetera</label>
+    <label class="titulo" for="entrada">Pega las direcciones donde está tu bitcoin</label>
     <textarea id="entrada" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" placeholder="bc1q…  una por línea&#10;o una clave pública extendida: zpub… ypub… xpub…"></textarea>
-    <p class="nota">Nunca tu frase semilla ni una clave privada. Esta página no las necesita y las borra si las detecta.</p>
+    <ul class="notas">
+      <li>Una billetera usa muchas direcciones: la que hoy te muestra para recibir puede no ser la que guarda tu saldo. Para revisarlas todas de una vez, pega su clave pública extendida (xpub, ypub o zpub, en los ajustes de la billetera). Pegarla aquí no la publica en la cadena: solo sirve para calcular tus direcciones.</li>
+      <li>Si tu bitcoin está en un exchange, las direcciones son del exchange y esta revisión no dice nada sobre ese saldo.</li>
+      <li>Nunca pegues tu frase semilla (las 12 o 24 palabras) ni una clave privada. Esta página no las necesita y las borra si las detecta.</li>
+    </ul>
     <div id="alerta" class="alerta" role="alert" hidden></div>
 
     <div class="ajustes" id="cajaTipo" hidden>
@@ -47,10 +51,10 @@
     <div class="acciones">
       <button class="primario" id="revisar" type="button">Revisar</button>
       <button class="secundario" id="cancelar" type="button" hidden>Detener</button>
-      <button class="enlace" id="soloTipo" type="button">Revisar solo el tipo, sin consultar</button>
+      <button class="enlace" id="soloTipo" type="button">Revisar sin conexión, solo por el tipo de dirección</button>
       <span class="progreso" id="progreso" role="status"></span>
     </div>
-    <p class="nota">Al revisar, pregunto a mempool.space si ya se gastó desde cada dirección, y a blockstream.info si el primero no responde. El que responda verá tu IP y las direcciones consultadas.</p>
+    <p class="nota">Al revisar, pregunto a mempool.space si ya se envió desde cada dirección, y a blockstream.info si el primero no responde. El que responda verá tu IP y las direcciones consultadas.</p>
   </section>
 
   <section class="resultados" id="resultados" aria-live="polite" hidden></section>
@@ -58,18 +62,19 @@
   <section class="bloque">
     <h2>Cómo leer el resultado</h2>
     <ul class="puntos">
-      <li><b>Clave oculta</b>En la cadena solo está la huella de tu clave pública, no la clave. Pasa con las direcciones que empiezan con <code>1</code>, <code>3</code> o <code>bc1q</code> mientras nunca hayas gastado desde ellas.</li>
-      <li><b>Clave a la vista</b>La clave pública ya está publicada y la dirección todavía guarda saldo. Pasa cuando gastas desde una dirección y sigues recibiendo en ella, y siempre con las direcciones <code>bc1p</code> y con el bitcoin minado en 2009 y 2010.</li>
-      <li><b>Lo que esta página no puede ver</b>Si la misma clave se usó en otra dirección o firmaste un mensaje público con ella, también quedó publicada. Eso no aparece aquí.</li>
+      <li><b>Clave pública oculta</b>En la cadena de bloques solo está la huella de tu clave pública, que no sirve para calcularla. Pasa con las direcciones que empiezan con <code>1</code>, <code>3</code> o <code>bc1q</code> mientras nunca hayas enviado desde ellas.</li>
+      <li><b>Clave pública a la vista</b>La clave pública ya está escrita en la cadena de bloques y la dirección todavía guarda saldo. Pasa cuando envías desde una dirección y sigues recibiendo en ella, y siempre con las direcciones que empiezan con <code>bc1p</code> y con el bitcoin creado en 2009 y 2010.</li>
+      <li><b>Lo que esta página no puede ver</b>Hay dos casos que no detecta: una billetera que usó la misma clave para más de una dirección, o haber usado la función "firmar mensaje" y publicado el resultado. En ambos la clave pública también quedó a la vista.</li>
     </ul>
   </section>
 
   <section class="bloque">
     <h2>Antes de mover nada</h2>
     <ul class="puntos">
-      <li><b>No es una alarma</b>Tener la clave a la vista no significa que te vayan a robar mañana. Significa que ese bitcoin sería el primero al alcance de un computador cuántico capaz de romper claves.</li>
+      <li><b>No es una alarma</b>Tener la clave pública a la vista no significa que te vayan a robar mañana. Significa que ese bitcoin sería el primero al alcance de un computador cuántico capaz de romper claves.</li>
+      <li><b>No hacer nada también es válido</b>Este resultado no te pide actuar hoy. Sirve para saber cómo está tu bitcoin y decidir con calma.</li>
       <li><b>Nadie necesita tu semilla para protegerte</b>Ningún servicio, soporte ni herramienta de migración la necesita. Quien te la pida quiere robarte.</li>
-      <li><b>El apuro es el riesgo más real</b>Se pierde más bitcoin por mover fondos con prisa que por cualquier ataque. Si decides mover, prueba primero con un monto chico.</li>
+      <li><b>El apuro es el riesgo más real</b>Se pierde más bitcoin por mover fondos con prisa que por cualquier ataque. Si decides mover, que sea a una dirección nueva de tu propia billetera, nunca a una que te pase otra persona, y prueba primero con un monto chico.</li>
     </ul>
   </section>
 

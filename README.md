@@ -14,14 +14,14 @@ Es una página de un solo archivo. No tiene servidor, no pide registro y nunca p
 2. Pega tus direcciones, o la clave pública extendida de tu billetera (`zpub`, `ypub` o `xpub`).
 3. Pulsa **Revisar**. La página pregunta a mempool.space si ya se gastó desde cada dirección y, si no responde, a blockstream.info.
 
-Si prefieres que nada salga de tu navegador, usa **Revisar solo el tipo, sin consultar**. Funciona sin conexión, pero para la mayoría de las direcciones solo puede decir "depende".
+Si prefieres que nada salga de tu navegador, usa **Revisar sin conexión, solo por el tipo de dirección**. Funciona sin conexión, pero para la mayoría de las direcciones solo puede decir "depende".
 
 ## Qué significa el resultado
 
 | Resultado | Qué pasa | Cuándo ocurre |
 |---|---|---|
-| Clave oculta | En la cadena solo está la huella de la clave | Direcciones `1…`, `3…` o `bc1q…` con saldo, desde las que nunca se gastó |
-| Clave a la vista | La clave pública está publicada y la dirección guarda saldo | Direcciones reutilizadas después de gastar, direcciones `bc1p…` (Taproot) y claves públicas directas de 2009 y 2010 |
+| Clave pública oculta | En la cadena solo está la huella de la clave pública | Direcciones `1…`, `3…` o `bc1q…` con saldo, desde las que nunca se envió |
+| Clave pública a la vista | La clave pública está publicada y la dirección guarda saldo | Direcciones reutilizadas después de enviar, direcciones `bc1p…` (Taproot) y claves públicas directas de 2009 y 2010 |
 | Vacía | Ya no guarda saldo: no hay nada en riesgo | Direcciones gastadas por completo |
 | Sin uso | No tiene movimientos | Direcciones nuevas |
 
@@ -31,7 +31,7 @@ Si prefieres que nada salga de tu navegador, usa **Revisar solo el tipo, sin con
 - **Billeteras multifirma.** Todavía no deriva sus direcciones; se pueden pegar sueltas.
 - **Billeteras muy grandes.** El recorrido se detiene tras 20 direcciones seguidas sin uso y revisa hasta 120 por rama.
 
-Tener la clave a la vista no significa que te vayan a robar mañana. Significa que ese bitcoin sería el primero al alcance de un computador cuántico capaz de romper claves.
+Tener la clave pública a la vista no significa que te vayan a robar mañana. Significa que ese bitcoin sería el primero al alcance de un computador cuántico capaz de romper claves.
 
 ## Privacidad
 

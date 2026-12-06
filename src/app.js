@@ -49,38 +49,39 @@
   };
   const SECRETO = {
     semilla: ["Eso parece una frase semilla. La borré.", "Con esa frase cualquiera puede llevarse tus fondos. No la escribas en ninguna página, tampoco en esta. Aquí solo van direcciones o claves públicas."],
-    privada: ["Eso parece una clave privada. La borré.", "Con ella cualquiera puede gastar tus fondos. No la pegues en ninguna página. Aquí solo van direcciones o claves públicas."],
+    privada: ["Eso parece una clave privada. La borré.", "Con ella cualquiera puede mover tu bitcoin. No la pegues en ninguna página. Aquí solo van direcciones o claves públicas."],
     hex64: ["Eso no es una dirección. Lo borré por precaución.", "Son 64 caracteres hexadecimales: puede ser el identificador de una transacción, pero también una clave privada."],
   };
+  const CALMA = `No es urgente: lee antes "Antes de mover nada", más abajo.`;
   function explicar(f) {
     const saldo = f.est ? btc(f.est.saldo) : null;
     const v = f.veredicto;
     if (v.nivel === "vista" && v.causa === "tipo") {
       const porque = f.tipo === "p2pk"
-        ? "Esto es una clave pública completa, como las que usaba el bitcoin minado en 2009 y 2010."
-        : "Las direcciones Taproot guardan la clave pública en la propia cadena desde que reciben.";
+        ? "Esto es una clave pública completa, como las que usaba el bitcoin creado en 2009 y 2010."
+        : "Las direcciones que empiezan con bc1p (Taproot) dejan la clave pública escrita en la cadena de bloques desde que reciben.";
       return {
-        ico: "abierto", titulo: "Clave a la vista",
-        detalle: `${porque} ${saldo ? `Tiene ${saldo}.` : "Todo saldo que tenga queda en el grupo expuesto."}`,
-        hacer: "Para dejar la clave oculta, esos fondos tendrían que pasar a una dirección bc1q desde la que nunca se haya gastado.",
+        ico: "abierto", titulo: "Clave pública a la vista",
+        detalle: `${porque} ${saldo ? `Tiene ${saldo}.` : "Todo saldo que tenga está con la clave pública a la vista."}`,
+        hacer: `Si algún día quisieras dejar la clave pública oculta, ese bitcoin tendría que enviarse a una dirección tuya que empiece con bc1q y desde la que nunca hayas enviado. ${CALMA}`,
       };
     }
     if (v.nivel === "vista") return {
-      ico: "abierto", titulo: "Clave a la vista",
-      detalle: `Ya se gastó desde esta dirección, y al gastar la clave pública queda publicada. Todavía guarda ${saldo}.`,
-      hacer: "Ese saldo quedaría con la clave oculta en una dirección nueva. Y conviene no volver a recibir en esta.",
+      ico: "abierto", titulo: "Clave pública a la vista",
+      detalle: `Ya se envió desde esta dirección, y al enviar la clave pública queda publicada. Todavía guarda ${saldo}.`,
+      hacer: `Si algún día quisieras dejar la clave pública oculta, ese saldo tendría que enviarse a una dirección nueva tuya. Conviene no volver a recibir en esta. ${CALMA}`,
     };
     if (v.nivel === "oculta") return {
-      ico: "cerrado", titulo: "Clave oculta",
-      detalle: `Nunca se ha gastado desde esta dirección. En la cadena solo está la huella de la clave. Guarda ${saldo}.`,
-      hacer: "No hace falta moverla. El día que gastes desde ella, que no quede saldo: las billeteras actuales mandan el vuelto a una dirección nueva por sí solas.",
+      ico: "cerrado", titulo: "Clave pública oculta",
+      detalle: `Nunca se ha enviado desde esta dirección. En la cadena de bloques solo está la huella de la clave pública, no la clave. Guarda ${saldo}.`,
+      hacer: "No hace falta moverla. Cuando envíes desde ella, lo normal es que tu billetera use todo el saldo de la dirección y mande lo que sobra a una dirección nueva tuya, sin que hagas nada.",
     };
     if (v.nivel === "depende") return {
-      ico: "duda", titulo: "Depende de si ya gastaste desde ella",
-      detalle: "Este tipo de dirección publica solo la huella de la clave. La clave queda a la vista recién cuando gastas. Si recibiste y nunca gastaste desde ella, sigue oculta.",
+      ico: "duda", titulo: "Depende de si ya enviaste desde ella",
+      detalle: "Este tipo de dirección publica solo la huella de la clave pública. La clave queda a la vista recién cuando envías desde ella. Si recibiste y nunca enviaste desde ella, sigue oculta.",
       hacer: 'Pulsa "Revisar" para consultarlo.',
     };
-    if (v.nivel === "nueva") return { ico: "cerrado", titulo: "Sin uso", detalle: "No tiene movimientos. Su clave sigue oculta." };
+    if (v.nivel === "nueva") return { ico: "cerrado", titulo: "Sin uso", detalle: "No tiene movimientos. Su clave pública sigue oculta." };
     return {
       ico: "vacio", titulo: "Vacía",
       detalle: v.publicada ? "Ya no guarda saldo, así que no hay nada en riesgo. Su clave pública sí quedó publicada." : "Ya no guarda saldo, así que no hay nada en riesgo.",
@@ -205,11 +206,11 @@
             if (est.recibidoN === 0) { vacias++; sinUso++; }
             else {
               vacias = 0;
-              filas.push({ entrada: dir, tipo, est, veredicto: Nucleo.veredicto(tipo, est), ruta: `${rama ? "vuelto" : "recepción"} n.º ${i + 1}` });
+              filas.push({ entrada: dir, tipo, est, veredicto: Nucleo.veredicto(tipo, est), ruta: rama ? `la n.º ${i + 1} donde tu billetera guardó lo que sobró de un envío` : `la n.º ${i + 1} que tu billetera usó para recibir` });
             }
             await espera(PAUSA, senal);
           }
-          if (i >= TOPE && vacias < HUECO) notas.push(`Revisé las primeras ${TOPE} direcciones de ${rama ? "vuelto" : "recepción"} y la billetera sigue. Puede haber más saldo del que aparece aquí.`);
+          if (i >= TOPE && vacias < HUECO) notas.push(`Revisé las primeras ${TOPE} direcciones ${rama ? "donde tu billetera guarda lo que sobra de un envío" : "que tu billetera usa para recibir"} y todavía quedan más. Puede haber más saldo del que aparece aquí.`);
         }
       }
     } catch (e) {
@@ -219,7 +220,7 @@
     if (detenido) notas.push("Detuviste la revisión antes de terminar. Lo que ves abajo está incompleto.");
     if (sinRespuesta && !respondidas) notas.push("Ninguno de los dos exploradores respondió, así que revisé solo el tipo de dirección. Prueba de nuevo en unos minutos.");
     else if (enLinea && turno > 0 && respondidas) notas.push(`${SERVIDORES[0][0]} no respondió, así que consulté a ${SERVIDORES[turno][0]}.`);
-    if (sinUso) notas.push(`Además revisé ${plural(sinUso, "dirección sin uso", "direcciones sin uso")} de la billetera. No se listan.`);
+    if (sinUso) notas.push(`Tu billetera tiene preparadas direcciones que aún no usa. Revisé ${sinUso.toLocaleString("es")}: no han recibido nada, por eso no aparecen.`);
     ocupado(false);
     pintar(filas, notas, enLinea);
   }
@@ -238,24 +239,25 @@
       const sVista = suma(vista), sOculta = suma(oculta), total = sVista + sOculta;
       let titulo, texto;
       if (vista.length) {
-        titulo = vista.length === 1 ? "Una dirección tiene la clave a la vista" : `${vista.length} direcciones tienen la clave a la vista`;
+        titulo = vista.length === 1 ? "Una dirección tiene la clave pública a la vista" : `${vista.length} direcciones tienen la clave pública a la vista`;
         const pct = Math.round((sVista / total) * 100);
         texto = !conSaldo || total <= 0 ? "Abajo está el detalle de cada una."
           : sOculta > 0 && pct >= 100 ? "Es más del 99% del saldo revisado."
           : sOculta > 0 && pct < 1 ? "Es menos del 1% del saldo revisado."
           : `Es el ${pct}% del saldo revisado.`;
+        texto += ` No es una alarma ni una tarea urgente: más abajo, en "Antes de mover nada", está qué significa.`;
       } else if (depende.length) {
         titulo = "Falta el historial para saberlo";
-        texto = "El tipo de dirección es el correcto para mantener la clave oculta. Si ya gastaste desde ellas, solo el historial lo dice.";
+        texto = "El tipo de dirección sirve para mantener la clave pública oculta. Si ya enviaste desde ellas, solo el historial lo dice.";
       } else if (oculta.length) {
-        titulo = "Todo el saldo revisado tiene la clave oculta";
-        texto = "Desde ninguna de las direcciones con saldo se ha gastado todavía.";
+        titulo = "Todo el saldo revisado tiene la clave pública oculta";
+        texto = "Desde ninguna de las direcciones con saldo se ha enviado todavía. Esto habla solo de este riesgo, no de la seguridad de tu billetera en general.";
       } else {
         titulo = "No hay saldo en lo que revisé";
         texto = "Ninguna de estas direcciones guarda fondos ahora.";
       }
       const resumen = el("div", { class: "resumen" }, el("h2", {}, titulo), el("p", {}, texto));
-      const partes = [["vista", "Clave a la vista", vista, sVista], ["oculta", "Clave oculta", oculta, sOculta], ["depende", "Por confirmar", depende, 0]].filter((p) => p[2].length);
+      const partes = [["vista", "Clave pública a la vista", vista, sVista], ["oculta", "Clave pública oculta", oculta, sOculta], ["depende", "Por confirmar", depende, 0]].filter((p) => p[2].length);
       if (partes.length) {
         const barra = el("div", { class: "barra" });
         const cifras = el("dl", { class: "cifras" });
