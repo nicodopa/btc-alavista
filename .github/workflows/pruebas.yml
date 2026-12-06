@@ -1,0 +1,18 @@
+# Corre las pruebas del núcleo y comprueba que index.html es exactamente lo que sale de src/.
+# Así cualquiera puede confiar en que el archivo publicado no trae nada que no esté en el código.
+name: pruebas
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node pruebas/nucleo.test.js
+      - run: node tools/armar.js
+      - name: index.html coincide con src/
+        run: git diff --exit-code -- index.html

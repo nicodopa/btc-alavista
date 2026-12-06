@@ -1,0 +1,11 @@
+{
+  "name": "btc-alavista",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Revisa en tu navegador si tu bitcoin tiene la clave pública a la vista. Un solo archivo, sin servidor.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node pruebas/nucleo.test.js",
+    "armar": "node tools/armar.js"
+  }
+}
