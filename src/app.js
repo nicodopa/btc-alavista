@@ -7,7 +7,7 @@
   const TOPE_SUELTAS = 60;
   const PAUSA = 140;      // ms entre consultas, para no saturar al explorador
 
-  const entrada = $("entrada"), alerta = $("alerta"), consultar = $("consultar");
+  const entrada = $("entrada"), alerta = $("alerta");
   const resultados = $("resultados"), progreso = $("progreso");
   let corte = null;
 
@@ -38,7 +38,7 @@
   };
   const INVALIDA = {
     suma: "Le falta o le sobra algún carácter: la suma de verificación no cuadra. Cópiala de nuevo completa.",
-    pruebas: "Es de la red de pruebas de Bitcoin. Sus monedas no tienen valor.",
+    pruebas: "Es de la red de pruebas de Bitcoin. Lo que guarda no tiene valor.",
     futura: "Es de un tipo de dirección que la red todavía no usa.",
     "otra-moneda": "Tiene formato válido, pero no es de Bitcoin.",
     formato: "No parece una dirección de Bitcoin.",
@@ -57,7 +57,7 @@
     const v = f.veredicto;
     if (v.nivel === "vista" && v.causa === "tipo") {
       const porque = f.tipo === "p2pk"
-        ? "Esto es una clave pública completa, como las que usaban las monedas minadas en 2009 y 2010."
+        ? "Esto es una clave pública completa, como las que usaba el bitcoin minado en 2009 y 2010."
         : "Las direcciones Taproot guardan la clave pública en la propia cadena desde que reciben.";
       return {
         ico: "abierto", titulo: "Clave a la vista",
@@ -78,7 +78,7 @@
     if (v.nivel === "depende") return {
       ico: "duda", titulo: "Depende de si ya gastaste desde ella",
       detalle: "Este tipo de dirección publica solo la huella de la clave. La clave queda a la vista recién cuando gastas. Si recibiste y nunca gastaste desde ella, sigue oculta.",
-      hacer: "Enciende la consulta del historial para saberlo.",
+      hacer: 'Pulsa "Revisar" para consultarlo.',
     };
     if (v.nivel === "nueva") return { ico: "cerrado", titulo: "Sin uso", detalle: "No tiene movimientos. Su clave sigue oculta." };
     return {
@@ -93,10 +93,22 @@
     const t = setTimeout(ok, ms);
     senal.addEventListener("abort", () => { clearTimeout(t); mal(new DOMException("detenido", "AbortError")); }, { once: true });
   });
-  async function estado(base, dir, senal) {
+  // Dos exploradores: se usa el primero y, si falla, se pasa al segundo por el resto de la revisión.
+  const SERVIDORES = [["mempool.space", "https://mempool.space/api"], ["blockstream.info", "https://blockstream.info/api"]];
+  let turno = 0;
+  async function estado(dir, senal) {
+    for (;;) {
+      try { return await pedirEstado(SERVIDORES[turno][1], dir, senal); }
+      catch (e) {
+        if (e.name === "AbortError" || turno >= SERVIDORES.length - 1) throw e;
+        turno++;
+      }
+    }
+  }
+  async function pedirEstado(base, dir, senal) {
     for (let intento = 0; ; intento++) {
       const r = await fetch(`${base}/address/${dir}`, { signal: senal, credentials: "omit", referrerPolicy: "no-referrer", cache: "no-store" });
-      if (r.status === 429 && intento < 3) { await espera(1500 * (intento + 1), senal); continue; }
+      if (r.status === 429 && intento < 2) { await espera(1500 * (intento + 1), senal); continue; }
       if (!r.ok) throw new Error(r.status === 429 ? "el explorador pidió bajar el ritmo" : `el explorador respondió ${r.status}`);
       const j = await r.json(), c = j.chain_stats, m = j.mempool_stats;
       return {
@@ -105,13 +117,6 @@
         saldo: c.funded_txo_sum + m.funded_txo_sum - c.spent_txo_sum - m.spent_txo_sum,
       };
     }
-  }
-  function servidorElegido() {
-    const v = $("servidor").value;
-    if (v !== "local") return v;
-    const u = $("local").value.trim().replace(/\/+$/, "");
-    if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?(\/[\w\-./]*)?$/.test(u)) return null;
-    return u;
   }
 
   // ---------- lectura en vivo ----------
@@ -131,46 +136,43 @@
     $("cajaTipo").hidden = !familiasPegadas().some((x) => x.familia === "xpub");
   }
   entrada.addEventListener("input", alEscribir);
-  consultar.addEventListener("change", () => { $("cajaServidor").hidden = !consultar.checked; });
-  $("servidor").addEventListener("change", () => { $("cajaLocal").hidden = $("servidor").value !== "local"; });
 
   // ---------- revisión ----------
   function ocupado(si) {
     $("revisar").disabled = si;
+    $("soloTipo").hidden = si;
     $("cancelar").hidden = !si;
     if (!si) progreso.textContent = "";
   }
   $("cancelar").addEventListener("click", () => corte && corte.abort());
-  $("revisar").addEventListener("click", revisar);
+  $("revisar").addEventListener("click", () => revisar(true));
+  $("soloTipo").addEventListener("click", () => revisar(false));
 
-  async function revisar() {
+  // enLinea: true consulta el historial en un explorador; false revisa solo el tipo de dirección, sin red
+  async function revisar(enLinea) {
     alEscribir();
     const piezas = Nucleo.separar(entrada.value);
     if (!piezas.length) { if (alerta.hidden) avisar("Falta algo que revisar.", "Pega al menos una dirección."); return; }
     const leidas = piezas.map((t) => ({ entrada: t, ...Nucleo.clasificar(t) }));
     const extendidas = leidas.filter((l) => l.clase === "extendida");
-    const enLinea = consultar.checked;
-    let base = null;
 
     if (extendidas.length && !enLinea) {
-      return avisar("Para revisar una billetera completa hay que consultar el historial.", "Con la clave pública extendida calculo aquí mismo sus direcciones, pero solo el historial dice cuáles se usaron. Enciende la consulta o pega direcciones sueltas.");
+      return avisar("Para revisar una billetera completa hay que consultar el historial.", "Con la clave pública extendida calculo aquí mismo sus direcciones, pero solo el historial dice cuáles se usaron. Usa el botón Revisar, o pega direcciones sueltas.");
     }
     if (extendidas.some((l) => l.extendida.familia === "xpub") && !$("tipoX").value) {
       $("cajaTipo").hidden = false;
       return avisar("Falta un dato.", "Una clave xpub sirve para varios tipos de dirección. Elige con qué empiezan las de tu billetera.");
     }
-    if (enLinea) {
-      base = servidorElegido();
-      if (!base) return avisar("Revisa la dirección de tu explorador local.", "Tiene que empezar con http://localhost o http://127.0.0.1.");
-      if (leidas.filter((l) => l.clase === "direccion").length > TOPE_SUELTAS) {
-        return avisar("Son muchas direcciones para una sola consulta.", `Pega hasta ${TOPE_SUELTAS} a la vez, o usa la clave pública extendida de la billetera.`);
-      }
+    if (enLinea && leidas.filter((l) => l.clase === "direccion").length > TOPE_SUELTAS) {
+      return avisar("Son muchas direcciones para una sola consulta.", `Pega hasta ${TOPE_SUELTAS} a la vez, o usa la clave pública extendida de la billetera.`);
     }
+    alerta.hidden = true;
+    turno = 0;
 
     corte = new AbortController();
     const senal = corte.signal;
     const filas = [], notas = [];
-    let hechas = 0, sinUso = 0, detenido = false;
+    let hechas = 0, sinUso = 0, respondidas = 0, sinRespuesta = 0, detenido = false;
     const avance = (texto) => { progreso.textContent = texto; };
     ocupado(true);
     resultados.hidden = true;
@@ -182,8 +184,8 @@
           const f = { entrada: l.entrada, tipo: l.tipo, est: null };
           if (enLinea && l.consultable) {
             avance(`Consultando ${++hechas}…`);
-            try { f.est = await estado(base, l.entrada, senal); }
-            catch (e) { if (e.name === "AbortError") throw e; f.error = mensajeDeRed(e); }
+            try { f.est = await estado(l.entrada, senal); respondidas++; }
+            catch (e) { if (e.name === "AbortError") throw e; f.error = true; sinRespuesta++; }
             await espera(PAUSA, senal);
           }
           f.veredicto = Nucleo.veredicto(f.tipo, f.est);
@@ -198,7 +200,8 @@
           for (; i < TOPE && vacias < HUECO; i++) {
             const dir = Nucleo.direccionDe(Nucleo.derivar(nodo, i).clave, tipo);
             avance(`Consultando la dirección ${++hechas} de la billetera…`);
-            const est = await estado(base, dir, senal);
+            const est = await estado(dir, senal);
+            respondidas++;
             if (est.recibidoN === 0) { vacias++; sinUso++; }
             else {
               vacias = 0;
@@ -211,15 +214,14 @@
       }
     } catch (e) {
       if (e.name === "AbortError") detenido = true;
-      else notas.push(`La consulta se cortó: ${mensajeDeRed(e)}. Lo que ves abajo está incompleto.`);
+      else notas.push("La consulta se cortó porque ninguno de los dos exploradores respondió. Lo que ves abajo está incompleto. Prueba de nuevo en unos minutos.");
     }
     if (detenido) notas.push("Detuviste la revisión antes de terminar. Lo que ves abajo está incompleto.");
+    if (sinRespuesta && !respondidas) notas.push("Ninguno de los dos exploradores respondió, así que revisé solo el tipo de dirección. Prueba de nuevo en unos minutos.");
+    else if (enLinea && turno > 0 && respondidas) notas.push(`${SERVIDORES[0][0]} no respondió, así que consulté a ${SERVIDORES[turno][0]}.`);
     if (sinUso) notas.push(`Además revisé ${plural(sinUso, "dirección sin uso", "direcciones sin uso")} de la billetera. No se listan.`);
     ocupado(false);
     pintar(filas, notas, enLinea);
-  }
-  function mensajeDeRed(e) {
-    return e instanceof TypeError ? "no pude conectar con el explorador" : e.message;
   }
 
   // ---------- resultado ----------
@@ -237,7 +239,11 @@
       let titulo, texto;
       if (vista.length) {
         titulo = vista.length === 1 ? "Una dirección tiene la clave a la vista" : `${vista.length} direcciones tienen la clave a la vista`;
-        texto = conSaldo && total > 0 ? `Es el ${Math.max(1, Math.round((sVista / total) * 100))}% del saldo revisado.` : "Abajo está el detalle de cada una.";
+        const pct = Math.round((sVista / total) * 100);
+        texto = !conSaldo || total <= 0 ? "Abajo está el detalle de cada una."
+          : sOculta > 0 && pct >= 100 ? "Es más del 99% del saldo revisado."
+          : sOculta > 0 && pct < 1 ? "Es menos del 1% del saldo revisado."
+          : `Es el ${pct}% del saldo revisado.`;
       } else if (depende.length) {
         titulo = "Falta el historial para saberlo";
         texto = "El tipo de dirección es el correcto para mantener la clave oculta. Si ya gastaste desde ellas, solo el historial lo dice.";
@@ -280,7 +286,7 @@
       const x = explicar(f);
       const cuerpo = el("div", { class: "cuerpo" }, el("p", {}, x.detalle));
       if (x.hacer) cuerpo.append(el("p", { class: "hacer" }, x.hacer));
-      if (f.error) cuerpo.append(el("p", { class: "hacer" }, `No pude consultar su historial: ${f.error}.`));
+      if (f.error) cuerpo.append(el("p", { class: "hacer" }, "No pude consultar su historial."));
       const meta = [NOMBRE_TIPO[f.tipo], f.ruta].filter(Boolean).join(" · ");
       cuerpo.append(el("p", { class: "meta" }, meta.charAt(0).toUpperCase() + meta.slice(1)));
       lista.append(el("li", { class: "fila", "data-nivel": f.veredicto.nivel },

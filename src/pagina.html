@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Regla de seguridad: el navegador solo deja a esta página hablar con los servidores de esta lista.
      No puede cargar nada externo ni enviar datos a otro lado. Los códigos sha256 fijan el estilo y el programa exactos. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '{{HASH_SCRIPT}}'; style-src '{{HASH_ESTILO}}'; font-src data:; img-src data:; connect-src https://mempool.space https://blockstream.info http://localhost:* http://127.0.0.1:*; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src '{{HASH_SCRIPT}}'; style-src '{{HASH_ESTILO}}'; font-src data:; img-src data:; connect-src https://mempool.space https://blockstream.info; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Revisa en tu navegador si tu bitcoin tiene la clave pública a la vista. Sin servidor, sin registro y sin pedir tu semilla.">
 <title>BTC a la vista: revisa si tu bitcoin tiene la clave pública expuesta</title>
@@ -44,32 +44,13 @@
       </div>
     </div>
 
-    <div class="opcion">
-      <input class="interruptor" type="checkbox" role="switch" id="consultar">
-      <label for="consultar">Consultar el historial de cada dirección</label>
-      <p>Apagado, reviso solo el tipo de dirección y nada sale de tu navegador. Encendido, pregunto a un explorador público si ya se gastó desde ella: ese servidor verá tu IP y las direcciones consultadas.</p>
-    </div>
-    <div class="ajustes" id="cajaServidor" hidden>
-      <div>
-        <label for="servidor">Explorador</label>
-        <select id="servidor">
-          <option value="https://mempool.space/api">mempool.space</option>
-          <option value="https://blockstream.info/api">blockstream.info</option>
-          <option value="local">Mi propio nodo, en este equipo</option>
-        </select>
-      </div>
-      <div id="cajaLocal" hidden>
-        <label for="local">Dirección de tu explorador local</label>
-        <input type="text" id="local" value="http://localhost:3006/api" spellcheck="false" autocomplete="off">
-        <p class="nota">Tiene que hablar el mismo idioma que mempool.space (Esplora) y estar en <code>localhost</code>.</p>
-      </div>
-    </div>
-
     <div class="acciones">
       <button class="primario" id="revisar" type="button">Revisar</button>
       <button class="secundario" id="cancelar" type="button" hidden>Detener</button>
+      <button class="enlace" id="soloTipo" type="button">Revisar solo el tipo, sin consultar</button>
       <span class="progreso" id="progreso" role="status"></span>
     </div>
+    <p class="nota">Al revisar, pregunto a mempool.space si ya se gastó desde cada dirección, y a blockstream.info si el primero no responde. El que responda verá tu IP y las direcciones consultadas.</p>
   </section>
 
   <section class="resultados" id="resultados" aria-live="polite" hidden></section>
@@ -78,7 +59,7 @@
     <h2>Cómo leer el resultado</h2>
     <ul class="puntos">
       <li><b>Clave oculta</b>En la cadena solo está la huella de tu clave pública, no la clave. Pasa con las direcciones que empiezan con <code>1</code>, <code>3</code> o <code>bc1q</code> mientras nunca hayas gastado desde ellas.</li>
-      <li><b>Clave a la vista</b>La clave pública ya está publicada y la dirección todavía guarda saldo. Pasa cuando gastas desde una dirección y sigues recibiendo en ella, y siempre con las direcciones <code>bc1p</code> y con las monedas minadas en 2009 y 2010.</li>
+      <li><b>Clave a la vista</b>La clave pública ya está publicada y la dirección todavía guarda saldo. Pasa cuando gastas desde una dirección y sigues recibiendo en ella, y siempre con las direcciones <code>bc1p</code> y con el bitcoin minado en 2009 y 2010.</li>
       <li><b>Lo que esta página no puede ver</b>Si la misma clave se usó en otra dirección o firmaste un mensaje público con ella, también quedó publicada. Eso no aparece aquí.</li>
     </ul>
   </section>
@@ -86,7 +67,7 @@
   <section class="bloque">
     <h2>Antes de mover nada</h2>
     <ul class="puntos">
-      <li><b>No es una alarma</b>Tener la clave a la vista no significa que te vayan a robar mañana. Significa que esas monedas serían las primeras al alcance de un computador cuántico capaz de romper claves.</li>
+      <li><b>No es una alarma</b>Tener la clave a la vista no significa que te vayan a robar mañana. Significa que ese bitcoin sería el primero al alcance de un computador cuántico capaz de romper claves.</li>
       <li><b>Nadie necesita tu semilla para protegerte</b>Ningún servicio, soporte ni herramienta de migración la necesita. Quien te la pida quiere robarte.</li>
       <li><b>El apuro es el riesgo más real</b>Se pierde más bitcoin por mover fondos con prisa que por cualquier ataque. Si decides mover, prueba primero con un monto chico.</li>
     </ul>
@@ -94,7 +75,7 @@
 
   <footer class="pie">
     <p>Esta página es un solo archivo sin servidor propio. No usa cookies, no guarda lo que pegas y no carga nada externo. Puedes guardarla y abrirla sin conexión: la revisión por tipo de dirección funciona igual.</p>
-    <p>El navegador solo le permite conectarse a <code>mempool.space</code>, <code>blockstream.info</code> y <code>localhost</code>. Está escrito en la regla de seguridad al inicio del código fuente, que cualquiera puede leer.</p>
+    <p>El navegador solo le permite conectarse a <code>mempool.space</code> y <code>blockstream.info</code>. Está escrito en la regla de seguridad al inicio del código fuente, que cualquiera puede leer.</p>
     <p>Código abierto bajo licencia MIT: <a href="https://github.com/nicodopa/btc-alavista" rel="noopener">github.com/nicodopa/btc-alavista</a>.</p>
     <p>Información educativa. No es asesoría financiera.</p>
   </footer>

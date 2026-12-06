@@ -50,14 +50,6 @@ textarea::placeholder, input::placeholder { color: #6c7078; }
   background: rgba(255, 90, 61, 0.1); border: 1px solid rgba(255, 90, 61, 0.5); color: #ffd9d1; }
 .alerta strong { color: #fff; }
 
-.opcion { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; align-items: start; margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--line); }
-.opcion > label { font-weight: 700; cursor: pointer; }
-.opcion > p { grid-column: 2; font-size: 15px; color: var(--ink-muted); }
-.interruptor { appearance: none; -webkit-appearance: none; width: 48px; height: 28px; border-radius: 999px; margin-top: 1px;
-  background: var(--bg); border: 1px solid var(--line-strong); position: relative; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
-.interruptor::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--ink-muted); transition: transform 0.15s, background 0.15s; }
-.interruptor:checked { background: var(--dose); border-color: var(--dose); }
-.interruptor:checked::after { transform: translateX(20px); background: var(--on-dose); }
 .ajustes { display: grid; gap: 14px; margin-top: 18px; }
 .ajustes label { display: block; font-size: 15px; font-weight: 700; margin-bottom: 6px; }
 
@@ -67,6 +59,8 @@ button { font: 600 16px/1 "Unbounded", sans-serif; letter-spacing: -0.01em; bord
 .primario:hover { filter: brightness(1.06); }
 .secundario { background: transparent; color: var(--ink); border-color: var(--line-strong); }
 button:disabled { opacity: 0.45; cursor: default; filter: none; }
+.enlace { background: none; border: 0; padding: 0; min-height: 0; border-radius: 4px; font: 600 15px/1.4 "Manrope", sans-serif; letter-spacing: 0; color: var(--ink-muted); text-decoration: underline; text-underline-offset: 3px; }
+.enlace:hover { color: var(--ink); }
 .progreso { font-size: 15px; color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 
 .resultados { margin-top: 44px; }
@@ -115,7 +109,7 @@ button:disabled { opacity: 0.45; cursor: default; filter: none; }
 .pie a { color: var(--dose); text-underline-offset: 3px; }
 
 @media (max-width: 480px) {
-  .acciones button { width: 100%; }
+  .acciones .primario, .acciones .secundario { width: 100%; }
   .fila { padding: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
